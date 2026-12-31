@@ -348,4 +348,68 @@ mod tests {
 
         assert_eq!(price.last_price, Uint128::new(100));
     }
+
+    // TEST 11 : un propriétaire ne peut pas transférer le NFT à lui-même.
+    #[test]
+    fn buy_rejects_same_owner() {
+        let (mut app, contract, minter, user, _) = proper_instantiate();
+
+        mint_test_nft(&mut app, &contract, &minter, &user);
+
+        let msg = ExecuteMsg::Buy {
+            token_id: "nft001".to_string(),
+            new_owner: user.to_string(),
+        };
+
+        let cosmos_msg = contract.call(msg).unwrap();
+        let result = app.execute(user.clone(), cosmos_msg);
+
+        assert!(result.is_err());
+
+        let owner: OwnerOfResponse = app
+            .wrap()
+            .query_wasm_smart(
+                contract.addr(),
+                &QueryMsg::OwnerOf {
+                    token_id: "nft001".to_string(),
+                    include_expired: None,
+                },
+            )
+            .unwrap();
+
+        assert_eq!(owner.owner, user.to_string());
+    }
+
+    // TEST 12 : une adresse de destination invalide est rejetée.
+    #[test]
+    fn buy_rejects_invalid_new_owner_address() {
+        let (mut app, contract, minter, user, _) = proper_instantiate();
+
+        mint_test_nft(&mut app, &contract, &minter, &user);
+
+        let msg = ExecuteMsg::Buy {
+            token_id: "nft001".to_string(),
+            new_owner: "x".to_string(),
+        };
+
+        let cosmos_msg = contract.call(msg).unwrap();
+        let result = app.execute(user, cosmos_msg);
+
+        assert!(result.is_err());
+    }
+
+    // TEST 13 : une requête LastPrice sur un NFT inexistant échoue.
+    #[test]
+    fn last_price_rejects_nonexistent_nft() {
+        let (app, contract, _, _, _) = proper_instantiate();
+
+        let result: Result<LastPriceResponse, _> = app.wrap().query_wasm_smart(
+            contract.addr(),
+            &QueryMsg::LastPrice {
+                token_id: "unknown-nft".to_string(),
+            },
+        );
+
+        assert!(result.is_err());
+    }
 }
