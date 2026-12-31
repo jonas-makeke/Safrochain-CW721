@@ -1,0 +1,1 @@
+2dc5fa8fdf864fdfc7d5cf5cf403cd58bd13f352e032d37dce911947173dc5b6  safrochain_nft.wasm
